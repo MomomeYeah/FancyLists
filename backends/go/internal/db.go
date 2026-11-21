@@ -121,15 +121,11 @@ func InitDb(cfg DBConfig) (*sql.DB, error) {
 		path = "./fancylists.db"
 	}
 
-	db, err := sql.Open("sqlite", path)
-	if err != nil {
-		return nil, err
-	}
-
 	// Enable foreign key constraints
-	_, err = db.Exec("PRAGMA foreign_keys = ON")
+	pragmas := "?_pragma=foreign_keys(ON)"
+
+	db, err := sql.Open("sqlite", fmt.Sprintf("%s%s", path, pragmas))
 	if err != nil {
-		db.Close()
 		return nil, err
 	}
 

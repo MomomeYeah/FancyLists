@@ -50,6 +50,8 @@
     * Full object owner details returned in JSON, including e.g. API key
     * Need error handling for PATCH list item DNE
     * Create / Update / Delete list functions
+* Bugs
+    * Moving an item to a different category gets the order wrong
 
 ## Frontend
 

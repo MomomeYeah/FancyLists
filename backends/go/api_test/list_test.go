@@ -38,7 +38,7 @@ func TestGetUserLists(t *testing.T) {
 	}
 
 	if len(lists) != 2 {
-		t.Fatalf("Got %d results, expected %d", len(lists), 6)
+		t.Fatalf("Got %d results, expected %d", len(lists), 2)
 	}
 
 	for i, list := range lists {
@@ -193,7 +193,7 @@ func TestUpdateList(t *testing.T) {
 	}
 
 	if list.Name != "List 1!" {
-		t.Fatalf("Got name %s, want %s", list.Name, "List 1")
+		t.Fatalf("Got name %s, want %s", list.Name, "List 1!")
 	}
 
 	if list.Owner != TestUser1.Id {

@@ -2,6 +2,8 @@
 
 ## Backend
 
+* Try Laravel Go
+
 ### Functionality
 * Social auth?
     * Should be able to do this via df-rest-auth, so should be able to remove social-auth-app-django
@@ -46,6 +48,8 @@
     * Routes
         * internal/api/router.go
     * Logging / error messages
+        * c.Error()
+        * Equivalent of Python logger?
 * General
     * Full object owner details returned in JSON, including e.g. API key
     * Need error handling for PATCH list item DNE

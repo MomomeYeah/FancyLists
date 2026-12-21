@@ -11,7 +11,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/go-cmp/cmp"
-	"github.com/google/go-cmp/cmp/cmpopts"
 )
 
 func TestGetUserLists(t *testing.T) {
@@ -197,7 +196,7 @@ func TestUpdateList(t *testing.T) {
 				t.Fatalf("Decode response: %v", err)
 			}
 
-			if diff := cmp.Diff(want, got, cmpopts.IgnoreUnexported(internal.FancyList{})); diff != "" {
+			if diff := cmp.Diff(want, got); diff != "" {
 				t.Fatalf("mismatch (-want +got):\n%s", diff)
 			}
 		})

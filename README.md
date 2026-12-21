@@ -42,6 +42,7 @@ The Go backend runs on [Gin](https://gin-gonic.com/). From `backends/go/`:
 * Install dependencies: `go mod tidy`
 * Install Air: `go install github.com/air-verse/air@latest`
 * `air` to run the API on `http://localhost:8000`
+* `gotestsum` to run tests
 
 ### Running the frontend locally
 

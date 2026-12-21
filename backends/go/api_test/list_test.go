@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -83,61 +84,12 @@ func TestGetList(t *testing.T) {
 	}
 }
 
-func TestGetListInvalidID(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	db := NewTestDB(t)
-	router := internal.GetRouter(db)
-
-	req := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/lists/%s/", invalidID), nil)
-	AddUser1AuthHeader(req)
-	w := httptest.NewRecorder()
-	router.ServeHTTP(w, req)
-
-	if w.Code != http.StatusBadRequest {
-		t.Fatalf("Got status %d, want %d, %v", w.Code, http.StatusBadRequest, w.Body)
-	}
-}
-
-func TestGetListDoesNotExist(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	db := NewTestDB(t)
-	router := internal.GetRouter(db)
-
-	req := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/lists/%d/", nonexistentID), nil)
-	AddUser1AuthHeader(req)
-	w := httptest.NewRecorder()
-	router.ServeHTTP(w, req)
-
-	if w.Code != http.StatusNotFound {
-		t.Fatalf("Got status %d, want %d, %v", w.Code, http.StatusNotFound, w.Body)
-	}
-}
-
-func TestGetListOwnerDoesNotMatch(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	db := NewTestDB(t)
-	router := internal.GetRouter(db)
-
-	list1 := CreateList(t, db, "List 1", TestUser1)
-
-	req := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/lists/%d/", list1.Id), nil)
-	AddUser2AuthHeader(req)
-	w := httptest.NewRecorder()
-	router.ServeHTTP(w, req)
-
-	if w.Code != http.StatusNotFound {
-		t.Fatalf("Got status %d, want %d, %v", w.Code, http.StatusNotFound, w.Body)
-	}
-}
-
 func TestCreateList(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	db := NewTestDB(t)
 	router := internal.GetRouter(db)
 
-	body := map[string]string{
-		"name": "List 1",
-	}
+	body := `{"name": "List 1"}`
 	req := httptest.NewRequest(http.MethodPost, "/api/lists/", GetPostBody(t, body))
 	AddUser1AuthHeader(req)
 	w := httptest.NewRecorder()
@@ -174,9 +126,7 @@ func TestUpdateList(t *testing.T) {
 	list1 := CreateList(t, db, "List 1", TestUser1)
 
 	// Update list name
-	body := map[string]string{
-		"name": "List 1!",
-	}
+	body := `{"name": "List 1!"}`
 	req := httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/api/lists/%d/", list1.Id), GetPostBody(t, body))
 	AddUser1AuthHeader(req)
 	w := httptest.NewRecorder()
@@ -232,55 +182,6 @@ func TestUpdateList(t *testing.T) {
 	}
 }
 
-func TestUpdateListInvalidID(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	db := NewTestDB(t)
-	router := internal.GetRouter(db)
-
-	req := httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/api/lists/%s/", invalidID), nil)
-	AddUser1AuthHeader(req)
-	w := httptest.NewRecorder()
-	router.ServeHTTP(w, req)
-
-	if w.Code != http.StatusBadRequest {
-		t.Fatalf("Got status %d, want %d, %v", w.Code, http.StatusBadRequest, w.Body)
-	}
-}
-
-func TestUpdateListDoesNotExist(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	db := NewTestDB(t)
-	router := internal.GetRouter(db)
-
-	req := httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/api/lists/%d/", nonexistentID), nil)
-	AddUser1AuthHeader(req)
-	w := httptest.NewRecorder()
-	router.ServeHTTP(w, req)
-
-	if w.Code != http.StatusNotFound {
-		t.Fatalf("Got status %d, want %d, %v", w.Code, http.StatusNotFound, w.Body)
-	}
-}
-
-func TestUpdateListOwnerDoesNotMatch(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	db := NewTestDB(t)
-	router := internal.GetRouter(db)
-
-	// Create the list with user 1
-	list := CreateList(t, db, "List 1", TestUser1)
-
-	// Attempt to update the list with user 2
-	req := httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/api/lists/%d/", list.Id), GetPostBody(t, map[string]string{}))
-	AddUser2AuthHeader(req)
-	w := httptest.NewRecorder()
-	router.ServeHTTP(w, req)
-
-	if w.Code != http.StatusNotFound {
-		t.Fatalf("Got status %d, want %d, %v", w.Code, http.StatusNotFound, w.Body)
-	}
-}
-
 func TestDeleteList(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	db := NewTestDB(t)
@@ -310,51 +211,69 @@ func TestDeleteList(t *testing.T) {
 	}
 }
 
-func TestDeleteListInvalidID(t *testing.T) {
+func TestInvalid(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	db := NewTestDB(t)
 	router := internal.GetRouter(db)
 
-	req := httptest.NewRequest(http.MethodDelete, fmt.Sprintf("/api/lists/%s/", invalidID), nil)
-	AddUser1AuthHeader(req)
-	w := httptest.NewRecorder()
-	router.ServeHTTP(w, req)
+	// Create list that test cases can refer to
+	list1 := CreateList(t, db, "List 1", TestUser1)
 
-	if w.Code != http.StatusBadRequest {
-		t.Fatalf("Got status %d, want %d, %v", w.Code, http.StatusBadRequest, w.Body)
+	// Run all tests across GET, PATCH, and DELETE endpoints
+	endpoints := []struct {
+		method string
+		body   string
+	}{
+		{method: http.MethodGet},
+		{method: http.MethodPatch, body: `{}`},
+		{method: http.MethodDelete},
 	}
-}
 
-func TestDeleteListDoesNotExist(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	db := NewTestDB(t)
-	router := internal.GetRouter(db)
-
-	req := httptest.NewRequest(http.MethodDelete, fmt.Sprintf("/api/lists/%d/", nonexistentID), nil)
-	AddUser1AuthHeader(req)
-	w := httptest.NewRecorder()
-	router.ServeHTTP(w, req)
-
-	if w.Code != http.StatusNotFound {
-		t.Fatalf("Got status %d, want %d, %v", w.Code, http.StatusNotFound, w.Body)
+	// Test cases to run
+	cases := []struct {
+		name       string
+		method     string
+		itemID     string
+		authUser   *internal.User
+		wantStatus int
+	}{
+		{
+			name:       "Invalid ID format",
+			itemID:     invalidID,
+			authUser:   TestUser1,
+			wantStatus: http.StatusBadRequest,
+		},
+		{
+			name:       "ID does not exist",
+			itemID:     strconv.Itoa(nonexistentID),
+			authUser:   TestUser1,
+			wantStatus: http.StatusNotFound,
+		},
+		{
+			name:       "Owner does not match",
+			itemID:     strconv.Itoa(list1.Id),
+			authUser:   TestUser2,
+			wantStatus: http.StatusNotFound,
+		},
 	}
-}
 
-func TestDeleteListOwnerDoesNotMatch(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	db := NewTestDB(t)
-	router := internal.GetRouter(db)
+	for _, ep := range endpoints {
+		t.Run(ep.method, func(t *testing.T) {
+			for _, tc := range cases {
+				t.Run(tc.name, func(t *testing.T) {
+					body := GetPostBody(t, ep.body)
 
-	// Create the list with user 1
-	list := CreateList(t, db, "List 1", TestUser1)
+					req := httptest.NewRequest(ep.method, fmt.Sprintf("/api/lists/%s/", tc.itemID), body)
+					req.Header.Set("Authorization", fmt.Sprintf("Token %s", tc.authUser.Key))
 
-	// Attempt to delete the list with user 2
-	req := httptest.NewRequest(http.MethodDelete, fmt.Sprintf("/api/lists/%d/", list.Id), nil)
-	AddUser2AuthHeader(req)
-	w := httptest.NewRecorder()
-	router.ServeHTTP(w, req)
+					rec := httptest.NewRecorder()
+					router.ServeHTTP(rec, req)
 
-	if w.Code != http.StatusNotFound {
-		t.Fatalf("Got status %d, want %d, %v", w.Code, http.StatusNotFound, w.Body)
+					if rec.Code != tc.wantStatus {
+						t.Errorf("Got status %d, want %d, %v", rec.Code, tc.wantStatus, rec.Body)
+					}
+				})
+			}
+		})
 	}
 }

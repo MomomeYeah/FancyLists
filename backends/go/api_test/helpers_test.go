@@ -1,26 +1,25 @@
 package api_test
 
 import (
-	"bytes"
 	"database/sql"
-	"encoding/json"
 	"fancylists/internal"
 	"fmt"
+	"io"
 	"net/http"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
 var TestUser1 = &internal.User{}
 var TestUser2 = &internal.User{}
 
-func GetPostBody(t *testing.T, body map[string]string) *bytes.Buffer {
-	payload, err := json.Marshal(body)
-	if err != nil {
-		t.Fatalf("Failed to marshal post body: %v", err)
+func GetPostBody(t *testing.T, body string) io.Reader {
+	if body != "" {
+		return strings.NewReader(body)
 	}
 
-	return bytes.NewBuffer(payload)
+	return nil
 }
 
 func NewTestDB(t *testing.T) *sql.DB {

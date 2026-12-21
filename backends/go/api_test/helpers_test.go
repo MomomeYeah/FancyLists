@@ -14,6 +14,9 @@ import (
 var TestUser1 = &internal.User{}
 var TestUser2 = &internal.User{}
 
+var nonexistentID = 999999999
+var invalidID = "invalid"
+
 func GetPostBody(t *testing.T, body string) io.Reader {
 	if body != "" {
 		return strings.NewReader(body)
@@ -65,4 +68,13 @@ func CreateList(t *testing.T, db *sql.DB, name string, owner *internal.User) *in
 	}
 
 	return list
+}
+
+func CreateCategory(t *testing.T, db *sql.DB, name string, list *internal.FancyList) *internal.Category {
+	category, err := internal.CreateCategory(db, name, list.Id)
+	if err != nil {
+		t.Fatalf("Failed to create category: %v", err)
+	}
+
+	return category
 }

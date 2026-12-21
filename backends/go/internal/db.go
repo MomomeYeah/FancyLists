@@ -383,6 +383,8 @@ func DeleteList(db *sql.DB, list *FancyList) (bool, error) {
 	return true, nil
 }
 
+// Get a single category by ID. Returns data on the category only, returning empty
+// Item lists, even if the given category does have associated Items
 func GetCategoryById(db *sql.DB, id int) (*Category, *FancyList, error) {
 	row := db.QueryRow(`
 	SELECT
@@ -401,8 +403,14 @@ func GetCategoryById(db *sql.DB, id int) (*Category, *FancyList, error) {
 		&list.Id, &list.Name, &list.CreatedDate, &list.Owner, &list.DisplayOrder,
 	)
 	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil, nil
+		}
+
 		return nil, nil, err
 	}
+
+	category.Items = []*Item{}
 
 	return &category, &list, nil
 }

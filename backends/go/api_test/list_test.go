@@ -14,9 +14,6 @@ import (
 	"github.com/google/go-cmp/cmp/cmpopts"
 )
 
-var nonexistentID = 999999999
-var invalidID = "invalid"
-
 func TestGetUserLists(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	db := NewTestDB(t)
@@ -28,15 +25,15 @@ func TestGetUserLists(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodGet, "/api/lists", nil)
 	AddUser1AuthHeader(req)
-	w := httptest.NewRecorder()
-	router.ServeHTTP(w, req)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
 
-	if w.Code != http.StatusOK {
-		t.Fatalf("Got status %d, want %d, %v", w.Code, http.StatusOK, w.Body)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
 	}
 
 	lists := []*internal.FancyList{}
-	if err := json.Unmarshal(w.Body.Bytes(), &lists); err != nil {
+	if err := json.Unmarshal(rec.Body.Bytes(), &lists); err != nil {
 		t.Fatalf("Decode response: %v", err)
 	}
 
@@ -61,15 +58,15 @@ func TestGetList(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/lists/%d/", list1.Id), nil)
 	AddUser1AuthHeader(req)
-	w := httptest.NewRecorder()
-	router.ServeHTTP(w, req)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
 
-	if w.Code != http.StatusOK {
-		t.Fatalf("Got status %d, want %d, %v", w.Code, http.StatusOK, w.Body)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
 	}
 
 	var list *internal.FancyList
-	if err := json.Unmarshal(w.Body.Bytes(), &list); err != nil {
+	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
 		t.Fatalf("Decode response: %v", err)
 	}
 
@@ -94,15 +91,15 @@ func TestCreateList(t *testing.T) {
 	body := `{"name": "List 1"}`
 	req := httptest.NewRequest(http.MethodPost, "/api/lists/", GetPostBody(t, body))
 	AddUser1AuthHeader(req)
-	w := httptest.NewRecorder()
-	router.ServeHTTP(w, req)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
 
-	if w.Code != http.StatusCreated {
-		t.Fatalf("Got status %d, want %d, %v", w.Code, http.StatusCreated, w.Body)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusCreated, rec.Body)
 	}
 
 	var list *internal.FancyList
-	if err := json.Unmarshal(w.Body.Bytes(), &list); err != nil {
+	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
 		t.Fatalf("Decode response: %v", err)
 	}
 
@@ -181,8 +178,7 @@ func TestUpdateList(t *testing.T) {
 				t.Fatalf("Decode response: %v", err)
 			}
 
-			if diff := cmp.Diff(want, got, cmpopts.IgnoreUnexported(internal.FancyList{})); diff != "" {
-				// if diff := cmp.Diff(want, got); diff != "" {
+			if diff := cmp.Diff(want, got); diff != "" {
 				t.Fatalf("mismatch (-want +got):\n%s", diff)
 			}
 
@@ -219,25 +215,25 @@ func TestDeleteList(t *testing.T) {
 	// Delete the list
 	req := httptest.NewRequest(http.MethodDelete, fmt.Sprintf("/api/lists/%d/", list.Id), nil)
 	AddUser1AuthHeader(req)
-	w := httptest.NewRecorder()
-	router.ServeHTTP(w, req)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
 
-	if w.Code != http.StatusNoContent {
-		t.Fatalf("Got status %d, want %d, %v", w.Code, http.StatusNoContent, w.Body)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusNoContent, rec.Body)
 	}
 
 	// Attempt to retrieve it again
 	req = httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/lists/%d/", list.Id), nil)
 	AddUser1AuthHeader(req)
-	w = httptest.NewRecorder()
-	router.ServeHTTP(w, req)
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
 
-	if w.Code != http.StatusNotFound {
-		t.Fatalf("Got status %d, want %d, %v", w.Code, http.StatusNotFound, w.Body)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusNotFound, rec.Body)
 	}
 }
 
-func TestInvalid(t *testing.T) {
+func TestInvalidList(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	db := NewTestDB(t)
 	router := internal.GetRouter(db)

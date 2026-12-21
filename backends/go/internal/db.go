@@ -192,6 +192,34 @@ func CreateUser(db *sql.DB, username string, password string) (*User, error) {
 	return &user, nil
 }
 
+// Get a single list by ID, bypassing ownership checks. Returns data on the list only,
+// returning empty Category / Item lists, even if the given list does have associated
+// Categories / Items
+func GetListById(db *sql.DB, id int) (*FancyList, error) {
+	row := db.QueryRow(`
+	SELECT f.id, f.name, f.created_date, f.owner, f.display_order
+	FROM fancylists f
+	WHERE f.id = ?`,
+		id)
+	list := FancyList{}
+
+	err := row.Scan(&list.Id, &list.Name, &list.CreatedDate, &list.Owner, &list.DisplayOrder)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+
+		return nil, err
+	}
+
+	list.Categories = []*Category{}
+	list.Items = []*Item{}
+
+	return &list, nil
+}
+
+// Get a single list by ID, performing ownership checks, and also returning all child
+// Categories / Items
 func GetUserList(db *sql.DB, user User, id int) (*FancyList, error) {
 	row := db.QueryRow(`
 	SELECT f.id, f.name, f.created_date, f.owner, f.display_order
@@ -254,26 +282,6 @@ func GetUserLists(db *sql.DB, user User) ([]*FancyList, error) {
 	}
 
 	return lists, nil
-}
-
-func GetListById(db *sql.DB, id int) (*FancyList, error) {
-	row := db.QueryRow(`
-	SELECT f.id, f.name, f.created_date, f.owner, f.display_order
-	FROM fancylists f
-	WHERE f.id = ?`,
-		id)
-	list := FancyList{}
-
-	err := row.Scan(&list.Id, &list.Name, &list.CreatedDate, &list.Owner, &list.DisplayOrder)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, nil
-		}
-
-		return nil, err
-	}
-
-	return &list, nil
 }
 
 func CreateList(db *sql.DB, name string, owner *User) (*FancyList, error) {
@@ -341,9 +349,15 @@ func DeleteReorderable[T Reorderable](db *sql.DB, reorderable T, tableName strin
 }
 
 func UpdateList(db *sql.DB, list *FancyList, owner *User, payload *BaseReorderablePayload) *FancyList {
-	ReorderReorderable(db, list, payload, "fancylists", "owner", owner.Id)
+	if payload.Name != nil {
+		list.Name = *payload.Name
+	}
 
-	UpdateReorderable(list, payload)
+	if payload.DisplayOrder != nil {
+		ReorderReorderable(db, list, payload, "fancylists", "owner", owner.Id)
+		list.DisplayOrder = *payload.DisplayOrder
+	}
+
 	_, err := db.Exec(`
 	UPDATE fancylists
 	SET
@@ -451,9 +465,15 @@ func CreateCategory(db *sql.DB, name string, fancylist int) (*Category, error) {
 }
 
 func UpdateCategory(db *sql.DB, category *Category, list *FancyList, payload *BaseReorderablePayload) *Category {
-	ReorderReorderable(db, category, payload, "categories", "fancylist", list.Id)
+	if payload.Name != nil {
+		category.Name = *payload.Name
+	}
 
-	UpdateReorderable(category, payload)
+	if payload.DisplayOrder != nil {
+		ReorderReorderable(db, category, payload, "categories", "fancylist", list.Id)
+		category.DisplayOrder = *payload.DisplayOrder
+	}
+
 	_, err := db.Exec(`
 	UPDATE categories
 	SET
@@ -587,9 +607,19 @@ func CreateItem(db *sql.DB, name string, category int) (*Item, error) {
 }
 
 func UpdateItem(db *sql.DB, item *Item, category *Category, payload *UpdateItemPayload) *Item {
-	ReorderReorderable(db, item, payload, "items", "category", category.Id)
+	if payload.Name != nil {
+		item.Name = *payload.Name
+	}
 
-	UpdateReorderable(item, payload)
+	if payload.DisplayOrder != nil {
+		ReorderReorderable(db, item, payload, "items", "category", category.Id)
+		item.DisplayOrder = *payload.DisplayOrder
+	}
+
+	if payload.Category != nil {
+		item.Category = *payload.Category
+	}
+
 	_, err := db.Exec(`
 	UPDATE items
 	SET

@@ -33,10 +33,6 @@
         * Registration - user exists
         * Create list / category / item in parent where none exists yet
     * Describe how to run them in the README
-* Auth
-    * Get key from request Authorization header
-    * Correspond to user
-    * Middleware?
 * Best way to structure the project?
     * Models
         * Create / Edit versions of model?
@@ -44,7 +40,6 @@
     * Database logic
         * internal/api/db.go
         * Good package that already handles e.g. ORM, no-rows handling
-    * Controllers
     * Routes
         * internal/api/router.go
     * Logging / error messages
@@ -54,6 +49,7 @@
     * Full object owner details returned in JSON, including e.g. API key
     * Need error handling for PATCH list item DNE
     * Create / Update / Delete list functions
+    * `GetListById` vs. `GetUserList`
 * Bugs
     * Moving an item to a different category gets the order wrong
 

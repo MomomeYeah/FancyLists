@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 )
 
 var nonexistentID = 999999999
@@ -119,66 +121,90 @@ func TestCreateList(t *testing.T) {
 
 func TestUpdateList(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	db := NewTestDB(t)
-	router := internal.GetRouter(db)
 
-	// Create test lists
-	list1 := CreateList(t, db, "List 1", TestUser1)
-
-	// Update list name
-	body := `{"name": "List 1!"}`
-	req := httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/api/lists/%d/", list1.Id), GetPostBody(t, body))
-	AddUser1AuthHeader(req)
-	w := httptest.NewRecorder()
-	router.ServeHTTP(w, req)
-
-	if w.Code != http.StatusOK {
-		t.Fatalf("Got status %d, want %d, %v", w.Code, http.StatusOK, w.Body)
+	// Test cases to run
+	cases := []struct {
+		name       string
+		body       string
+		updateBody string
+	}{
+		{
+			name:       "Name only",
+			body:       `{"name": "List 2!"}`,
+			updateBody: `{"name": "List 2!"}`,
+		},
+		{
+			name:       "Display order only",
+			body:       `{"display_order": 0}`,
+			updateBody: `{"display_order": 10}`,
+		},
+		{
+			name:       "Name and display order",
+			body:       `{"name": "List 2!", "display_order": 0}`,
+			updateBody: `{"name": "List 2!", "display_order": 10}`,
+		},
 	}
 
-	// Check return value has been updated
-	var list *internal.FancyList
-	if err := json.Unmarshal(w.Body.Bytes(), &list); err != nil {
-		t.Fatalf("Decode response: %v", err)
-	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			// Fresh DB and router for each test to isolate state
+			db := NewTestDB(t)
+			router := internal.GetRouter(db)
 
-	if list.Name != "List 1!" {
-		t.Fatalf("Got name %s, want %s", list.Name, "List 1!")
-	}
+			// Create test lists
+			CreateList(t, db, "List 1", TestUser1)
+			list2 := CreateList(t, db, "List 2", TestUser1)
+			CreateList(t, db, "List 3", TestUser1)
 
-	if list.Owner != TestUser1.Id {
-		t.Fatalf("Got owner %d, want %d", list.Owner, TestUser1.Id)
-	}
+			// Update list 2 according to test case
+			req := httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/api/lists/%d/", list2.Id), GetPostBody(t, tc.body))
+			AddUser1AuthHeader(req)
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
 
-	if list.DisplayOrder != 10 {
-		t.Fatalf("Got display order %d, want %d", list.DisplayOrder, 10)
-	}
+			// Confirm status code
+			if rec.Code != http.StatusOK {
+				t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
+			}
 
-	// Retrieve list from scratch and check return values
-	req = httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/lists/%d/", list1.Id), nil)
-	AddUser1AuthHeader(req)
-	w = httptest.NewRecorder()
-	router.ServeHTTP(w, req)
+			// Create a copy of list2, representing the data we expect back from the response
+			data, _ := json.Marshal(list2)
+			var want *internal.FancyList
+			json.Unmarshal(data, &want)
 
-	if w.Code != http.StatusOK {
-		t.Fatalf("Got status %d, want %d, %v", w.Code, http.StatusOK, w.Body)
-	}
+			// Update the copy with fields from test case
+			json.Unmarshal([]byte(tc.updateBody), want)
 
-	// Check return value has been updated
-	if err := json.Unmarshal(w.Body.Bytes(), &list); err != nil {
-		t.Fatalf("Decode response: %v", err)
-	}
+			// Read the received data
+			var got *internal.FancyList
+			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+				t.Fatalf("Decode response: %v", err)
+			}
 
-	if list.Name != "List 1!" {
-		t.Fatalf("Got name %s, want %s", list.Name, "List 1")
-	}
+			if diff := cmp.Diff(want, got, cmpopts.IgnoreUnexported(internal.FancyList{})); diff != "" {
+				// if diff := cmp.Diff(want, got); diff != "" {
+				t.Fatalf("mismatch (-want +got):\n%s", diff)
+			}
 
-	if list.Owner != TestUser1.Id {
-		t.Fatalf("Got owner %d, want %d", list.Owner, TestUser1.Id)
-	}
+			// Retrieve list from scratch and check return values
+			req = httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/lists/%d/", list2.Id), nil)
+			AddUser1AuthHeader(req)
+			rec = httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
 
-	if list.DisplayOrder != 10 {
-		t.Fatalf("Got display order %d, want %d", list.DisplayOrder, 10)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
+			}
+
+			// Check return value has been updated
+			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+				t.Fatalf("Decode response: %v", err)
+			}
+
+			if diff := cmp.Diff(want, got, cmpopts.IgnoreUnexported(internal.FancyList{})); diff != "" {
+				t.Fatalf("mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
 

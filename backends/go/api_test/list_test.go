@@ -28,22 +28,22 @@ func TestGetUserLists(t *testing.T) {
 	router.ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusOK {
-		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
+		t.Errorf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
 	}
 
 	lists := []*internal.FancyList{}
 	if err := json.Unmarshal(rec.Body.Bytes(), &lists); err != nil {
-		t.Fatalf("Decode response: %v", err)
+		t.Errorf("Decode response: %v", err)
 	}
 
 	if len(lists) != 2 {
-		t.Fatalf("Got %d results, expected %d", len(lists), 2)
+		t.Errorf("Got %d results, expected %d", len(lists), 2)
 	}
 
 	for i, list := range lists {
 		expectedDisplayOrder := (i + 1) * 10
 		if list.DisplayOrder != expectedDisplayOrder {
-			t.Fatalf("Got display order %d, want %d", list.DisplayOrder, expectedDisplayOrder)
+			t.Errorf("Got display order %d, want %d", list.DisplayOrder, expectedDisplayOrder)
 		}
 	}
 }
@@ -61,24 +61,24 @@ func TestGetList(t *testing.T) {
 	router.ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusOK {
-		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
+		t.Errorf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
 	}
 
 	var list *internal.FancyList
 	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
-		t.Fatalf("Decode response: %v", err)
+		t.Errorf("Decode response: %v", err)
 	}
 
 	if list.Name != "List 1" {
-		t.Fatalf("Got name %s, want %s", list.Name, "List 1")
+		t.Errorf("Got name %s, want %s", list.Name, "List 1")
 	}
 
 	if list.Owner != TestUser1.Id {
-		t.Fatalf("Got owner %d, want %d", list.Owner, TestUser1.Id)
+		t.Errorf("Got owner %d, want %d", list.Owner, TestUser1.Id)
 	}
 
 	if list.DisplayOrder != 10 {
-		t.Fatalf("Got display order %d, want %d", list.DisplayOrder, 10)
+		t.Errorf("Got display order %d, want %d", list.DisplayOrder, 10)
 	}
 }
 
@@ -94,24 +94,24 @@ func TestCreateList(t *testing.T) {
 	router.ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusCreated {
-		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusCreated, rec.Body)
+		t.Errorf("Got status %d, want %d, %v", rec.Code, http.StatusCreated, rec.Body)
 	}
 
 	var list *internal.FancyList
 	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
-		t.Fatalf("Decode response: %v", err)
+		t.Errorf("Decode response: %v", err)
 	}
 
 	if list.Name != "List 1" {
-		t.Fatalf("Got name %s, want %s", list.Name, "List 1")
+		t.Errorf("Got name %s, want %s", list.Name, "List 1")
 	}
 
 	if list.Owner != TestUser1.Id {
-		t.Fatalf("Got owner %d, want %d", list.Owner, TestUser1.Id)
+		t.Errorf("Got owner %d, want %d", list.Owner, TestUser1.Id)
 	}
 
 	if list.DisplayOrder != 10 {
-		t.Fatalf("Got display order %d, want %d", list.DisplayOrder, 10)
+		t.Errorf("Got display order %d, want %d", list.DisplayOrder, 10)
 	}
 }
 
@@ -160,7 +160,7 @@ func TestUpdateList(t *testing.T) {
 
 			// Confirm status code
 			if rec.Code != http.StatusOK {
-				t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
+				t.Errorf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
 			}
 
 			// Create a copy of list2, representing the data we expect back from the response
@@ -174,11 +174,11 @@ func TestUpdateList(t *testing.T) {
 			// Read the received data
 			var got *internal.FancyList
 			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
-				t.Fatalf("Decode response: %v", err)
+				t.Errorf("Decode response: %v", err)
 			}
 
 			if diff := cmp.Diff(want, got); diff != "" {
-				t.Fatalf("mismatch (-want +got):\n%s", diff)
+				t.Errorf("mismatch (-want +got):\n%s", diff)
 			}
 
 			// Retrieve list from scratch and check return values
@@ -188,16 +188,16 @@ func TestUpdateList(t *testing.T) {
 			router.ServeHTTP(rec, req)
 
 			if rec.Code != http.StatusOK {
-				t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
+				t.Errorf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
 			}
 
 			// Check return value has been updated
 			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
-				t.Fatalf("Decode response: %v", err)
+				t.Errorf("Decode response: %v", err)
 			}
 
 			if diff := cmp.Diff(want, got); diff != "" {
-				t.Fatalf("mismatch (-want +got):\n%s", diff)
+				t.Errorf("mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}
@@ -218,7 +218,7 @@ func TestDeleteList(t *testing.T) {
 	router.ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusNoContent {
-		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusNoContent, rec.Body)
+		t.Errorf("Got status %d, want %d, %v", rec.Code, http.StatusNoContent, rec.Body)
 	}
 
 	// Attempt to retrieve it again
@@ -228,7 +228,7 @@ func TestDeleteList(t *testing.T) {
 	router.ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusNotFound {
-		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusNotFound, rec.Body)
+		t.Errorf("Got status %d, want %d, %v", rec.Code, http.StatusNotFound, rec.Body)
 	}
 }
 

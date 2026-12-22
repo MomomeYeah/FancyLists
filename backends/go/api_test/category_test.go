@@ -29,24 +29,24 @@ func TestCreateCategory(t *testing.T) {
 	router.ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusCreated {
-		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusCreated, rec.Body)
+		t.Errorf("Got status %d, want %d, %v", rec.Code, http.StatusCreated, rec.Body)
 	}
 
 	var category *internal.Category
 	if err := json.Unmarshal(rec.Body.Bytes(), &category); err != nil {
-		t.Fatalf("Decode response: %v", err)
+		t.Errorf("Decode response: %v", err)
 	}
 
 	if category.Name != "Category 1" {
-		t.Fatalf("Got name %s, want %s", category.Name, "Category 1")
+		t.Errorf("Got name %s, want %s", category.Name, "Category 1")
 	}
 
 	if category.FancyList != list.Id {
-		t.Fatalf("Got list %d, want %d", category.FancyList, list.Id)
+		t.Errorf("Got list %d, want %d", category.FancyList, list.Id)
 	}
 
 	if category.DisplayOrder != 10 {
-		t.Fatalf("Got display order %d, want %d", category.DisplayOrder, 10)
+		t.Errorf("Got display order %d, want %d", category.DisplayOrder, 10)
 	}
 }
 
@@ -96,7 +96,7 @@ func TestUpdateCategory(t *testing.T) {
 
 			// Confirm status code
 			if rec.Code != http.StatusOK {
-				t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
+				t.Errorf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
 			}
 
 			// Create a copy of category, representing the data we expect back from the response
@@ -110,11 +110,11 @@ func TestUpdateCategory(t *testing.T) {
 			// Read the received data
 			var got *internal.Category
 			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
-				t.Fatalf("Decode response: %v", err)
+				t.Errorf("Decode response: %v", err)
 			}
 
 			if diff := cmp.Diff(want, got); diff != "" {
-				t.Fatalf("mismatch (-want +got):\n%s", diff)
+				t.Errorf("mismatch (-want +got):\n%s", diff)
 			}
 
 			// Retrieve parent list from scratch and check category has been updated
@@ -124,13 +124,13 @@ func TestUpdateCategory(t *testing.T) {
 			router.ServeHTTP(rec, req)
 
 			if rec.Code != http.StatusOK {
-				t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
+				t.Errorf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
 			}
 
 			// Check return value has been updated
 			var gotList *internal.FancyList
 			if err := json.Unmarshal(rec.Body.Bytes(), &gotList); err != nil {
-				t.Fatalf("Decode response: %v", err)
+				t.Errorf("Decode response: %v", err)
 			}
 
 			categoryIndex := slices.IndexFunc(gotList.Categories, func(c *internal.Category) bool {
@@ -138,12 +138,12 @@ func TestUpdateCategory(t *testing.T) {
 			})
 
 			if categoryIndex == -1 {
-				t.Fatalf("Updated category no longer appears in list")
+				t.Errorf("Updated category no longer appears in list")
 			}
 
 			got = gotList.Categories[categoryIndex]
 			if diff := cmp.Diff(want, got); diff != "" {
-				t.Fatalf("mismatch (-want +got):\n%s", diff)
+				t.Errorf("mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}
@@ -165,7 +165,7 @@ func TestDeleteCategory(t *testing.T) {
 	router.ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusNoContent {
-		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusNoContent, rec.Body)
+		t.Errorf("Got status %d, want %d, %v", rec.Code, http.StatusNoContent, rec.Body)
 	}
 
 	// Retrieve parent list from scratch and check category has been deleted
@@ -175,13 +175,13 @@ func TestDeleteCategory(t *testing.T) {
 	router.ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusOK {
-		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
+		t.Errorf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
 	}
 
 	// Check return value has been updated
 	var gotList *internal.FancyList
 	if err := json.Unmarshal(rec.Body.Bytes(), &gotList); err != nil {
-		t.Fatalf("Decode response: %v", err)
+		t.Errorf("Decode response: %v", err)
 	}
 
 	categoryIndex := slices.IndexFunc(gotList.Categories, func(c *internal.Category) bool {
@@ -189,7 +189,7 @@ func TestDeleteCategory(t *testing.T) {
 	})
 
 	if categoryIndex != -1 {
-		t.Fatalf("Deleted category still appears in list")
+		t.Errorf("Deleted category still appears in list")
 	}
 }
 

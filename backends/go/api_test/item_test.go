@@ -30,24 +30,24 @@ func TestCreateItem(t *testing.T) {
 	router.ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusCreated {
-		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusCreated, rec.Body)
+		t.Errorf("Got status %d, want %d, %v", rec.Code, http.StatusCreated, rec.Body)
 	}
 
 	var item *internal.Item
 	if err := json.Unmarshal(rec.Body.Bytes(), &item); err != nil {
-		t.Fatalf("Decode response: %v", err)
+		t.Errorf("Decode response: %v", err)
 	}
 
 	if item.Name != "Item 1" {
-		t.Fatalf("Got name %s, want %s", item.Name, "Item 1")
+		t.Errorf("Got name %s, want %s", item.Name, "Item 1")
 	}
 
 	if item.Category != category.Id {
-		t.Fatalf("Got list %d, want %d", item.Category, category.Id)
+		t.Errorf("Got list %d, want %d", item.Category, category.Id)
 	}
 
 	if item.DisplayOrder != 10 {
-		t.Fatalf("Got display order %d, want %d", item.DisplayOrder, 10)
+		t.Errorf("Got display order %d, want %d", item.DisplayOrder, 10)
 	}
 }
 
@@ -98,7 +98,7 @@ func TestUpdateItem(t *testing.T) {
 
 			// Confirm status code
 			if rec.Code != http.StatusOK {
-				t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
+				t.Errorf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
 			}
 
 			// Create a copy of item, representing the data we expect back from the response
@@ -112,11 +112,11 @@ func TestUpdateItem(t *testing.T) {
 			// Read the received data
 			var got *internal.Item
 			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
-				t.Fatalf("Decode response: %v", err)
+				t.Errorf("Decode response: %v", err)
 			}
 
 			if diff := cmp.Diff(want, got); diff != "" {
-				t.Fatalf("mismatch (-want +got):\n%s", diff)
+				t.Errorf("mismatch (-want +got):\n%s", diff)
 			}
 
 			// Retrieve parent list from scratch and check item has been updated
@@ -126,13 +126,13 @@ func TestUpdateItem(t *testing.T) {
 			router.ServeHTTP(rec, req)
 
 			if rec.Code != http.StatusOK {
-				t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
+				t.Errorf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
 			}
 
 			// Check return value has been updated
 			var gotList *internal.FancyList
 			if err := json.Unmarshal(rec.Body.Bytes(), &gotList); err != nil {
-				t.Fatalf("Decode response: %v", err)
+				t.Errorf("Decode response: %v", err)
 			}
 
 			itemIndex := slices.IndexFunc(gotList.Items, func(i *internal.Item) bool {
@@ -140,12 +140,12 @@ func TestUpdateItem(t *testing.T) {
 			})
 
 			if itemIndex == -1 {
-				t.Fatalf("Updated category no longer appears in list")
+				t.Errorf("Updated category no longer appears in list")
 			}
 
 			got = gotList.Items[itemIndex]
 			if diff := cmp.Diff(want, got); diff != "" {
-				t.Fatalf("mismatch (-want +got):\n%s", diff)
+				t.Errorf("mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}
@@ -176,7 +176,7 @@ func TestUpdateItemWithCategory(t *testing.T) {
 
 	// Confirm status code
 	if rec.Code != http.StatusOK {
-		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
+		t.Errorf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
 	}
 
 	// Create a copy of item 1, representing the data we expect back from the response
@@ -190,11 +190,11 @@ func TestUpdateItemWithCategory(t *testing.T) {
 	// Read the received data
 	var got *internal.Item
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
-		t.Fatalf("Decode response: %v", err)
+		t.Errorf("Decode response: %v", err)
 	}
 
 	if diff := cmp.Diff(want, got); diff != "" {
-		t.Fatalf("mismatch (-want +got):\n%s", diff)
+		t.Errorf("mismatch (-want +got):\n%s", diff)
 	}
 
 	// Retrieve parent list from scratch and check item has been updated
@@ -204,13 +204,13 @@ func TestUpdateItemWithCategory(t *testing.T) {
 	router.ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusOK {
-		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
+		t.Errorf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
 	}
 
 	// Check return value has been updated
 	var gotList *internal.FancyList
 	if err := json.Unmarshal(rec.Body.Bytes(), &gotList); err != nil {
-		t.Fatalf("Decode response: %v", err)
+		t.Errorf("Decode response: %v", err)
 	}
 
 	itemIndex := slices.IndexFunc(gotList.Items, func(i *internal.Item) bool {
@@ -218,12 +218,12 @@ func TestUpdateItemWithCategory(t *testing.T) {
 	})
 
 	if itemIndex == -1 {
-		t.Fatalf("Updated category no longer appears in list")
+		t.Errorf("Updated category no longer appears in list")
 	}
 
 	got = gotList.Items[itemIndex]
 	if diff := cmp.Diff(want, got); diff != "" {
-		t.Fatalf("mismatch (-want +got):\n%s", diff)
+		t.Errorf("mismatch (-want +got):\n%s", diff)
 	}
 }
 
@@ -244,7 +244,7 @@ func TestDeleteItem(t *testing.T) {
 	router.ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusNoContent {
-		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusNoContent, rec.Body)
+		t.Errorf("Got status %d, want %d, %v", rec.Code, http.StatusNoContent, rec.Body)
 	}
 
 	// Retrieve parent list from scratch and check category has been deleted
@@ -254,13 +254,13 @@ func TestDeleteItem(t *testing.T) {
 	router.ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusOK {
-		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
+		t.Errorf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
 	}
 
 	// Check return value has been updated
 	var gotList *internal.FancyList
 	if err := json.Unmarshal(rec.Body.Bytes(), &gotList); err != nil {
-		t.Fatalf("Decode response: %v", err)
+		t.Errorf("Decode response: %v", err)
 	}
 
 	itemIndex := slices.IndexFunc(gotList.Items, func(i *internal.Item) bool {
@@ -268,7 +268,7 @@ func TestDeleteItem(t *testing.T) {
 	})
 
 	if itemIndex != -1 {
-		t.Fatalf("Deleted item still appears in list")
+		t.Errorf("Deleted item still appears in list")
 	}
 }
 

@@ -88,7 +88,7 @@ func TestUpdateCategory(t *testing.T) {
 			category := CreateCategory(t, db, "Category 2", list)
 			CreateCategory(t, db, "Category 3", list)
 
-			// Update list 2 according to test case
+			// Update category according to test case
 			req := httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/api/categories/%d/", category.Id), GetPostBody(t, tc.body))
 			AddUser1AuthHeader(req)
 			rec := httptest.NewRecorder()
@@ -99,7 +99,7 @@ func TestUpdateCategory(t *testing.T) {
 				t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
 			}
 
-			// Create a copy of list2, representing the data we expect back from the response
+			// Create a copy of category, representing the data we expect back from the response
 			data, _ := json.Marshal(category)
 			var want *internal.Category
 			json.Unmarshal(data, &want)
@@ -168,14 +168,28 @@ func TestDeleteCategory(t *testing.T) {
 		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusNoContent, rec.Body)
 	}
 
-	// Attempt to retrieve it again
-	req = httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/categories/%d/", category.Id), nil)
+	// Retrieve parent list from scratch and check category has been deleted
+	req = httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/lists/%d/", list.Id), nil)
 	AddUser1AuthHeader(req)
 	rec = httptest.NewRecorder()
 	router.ServeHTTP(rec, req)
 
-	if rec.Code != http.StatusNotFound {
-		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusNotFound, rec.Body)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("Got status %d, want %d, %v", rec.Code, http.StatusOK, rec.Body)
+	}
+
+	// Check return value has been updated
+	var gotList *internal.FancyList
+	if err := json.Unmarshal(rec.Body.Bytes(), &gotList); err != nil {
+		t.Fatalf("Decode response: %v", err)
+	}
+
+	categoryIndex := slices.IndexFunc(gotList.Categories, func(c *internal.Category) bool {
+		return c.Id == category.Id
+	})
+
+	if categoryIndex != -1 {
+		t.Fatalf("Deleted category still appears in list")
 	}
 }
 
@@ -193,7 +207,6 @@ func TestInvalidCategory(t *testing.T) {
 		method string
 		body   string
 	}{
-		// {method: http.MethodGet},
 		{method: http.MethodPatch, body: `{}`},
 		{method: http.MethodDelete},
 	}

@@ -527,6 +527,10 @@ func GetItemById(db *sql.DB, id int) (*Item, *Category, *FancyList, error) {
 		&list.Id, &list.Name, &list.CreatedDate, &list.Owner, &list.DisplayOrder,
 	)
 	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil, nil, nil
+		}
+
 		return nil, nil, nil, err
 	}
 

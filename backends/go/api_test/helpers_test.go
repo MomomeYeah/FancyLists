@@ -78,3 +78,12 @@ func CreateCategory(t *testing.T, db *sql.DB, name string, list *internal.FancyL
 
 	return category
 }
+
+func CreateItem(t *testing.T, db *sql.DB, name string, category *internal.Category) *internal.Item {
+	item, err := internal.CreateItem(db, name, category.Id)
+	if err != nil {
+		t.Fatalf("Failed to create item: %v", err)
+	}
+
+	return item
+}

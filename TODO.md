@@ -24,15 +24,8 @@
 
 ## Backend - Go
 * Tests
-    * Add some basic tests
-        * Golden path
-        * Missing fields
-        * Invalid auth header
-        * Reordering correct on move
-        * Reordering correct on delete
-        * Registration - user exists
-        * Create list / category / item in parent where none exists yet
-    * Describe how to run them in the README
+    * Reordering tests - ensure items other than those being reordered end up with correct orders
+    * Invalid auth header
 * Best way to structure the project?
     * Models
         * Create / Edit versions of model?
@@ -50,8 +43,6 @@
     * Need error handling for PATCH list item DNE
     * Create / Update / Delete list functions
     * `GetListById` vs. `GetUserList`
-* Bugs
-    * Moving an item to a different category gets the order wrong
 
 ## Frontend
 
